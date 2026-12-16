@@ -9,37 +9,53 @@ import {
   Check,
   ArrowSquareOut,
 } from "@phosphor-icons/react";
-import type { LlmPreference, ResumeProject, ResumeThemeConfig } from "@/types/folio";
+import type {
+  LlmPreference,
+  ResumeProject,
+  ResumeSnapshot,
+  ResumeThemeConfig,
+} from "@/types/folio";
 import {
   COLOR_PALETTES,
   FONT_PAIRS,
   PAGE_BACKGROUNDS,
   RESUME_TEMPLATES,
 } from "@/lib/resume/defaults";
+import { SnapshotsDrawer } from "@/components/editor/SnapshotsDrawer";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 interface EditorRightPanelProps {
   project: ResumeProject;
-  allProjects: ResumeProject[];
+  relatedVersions: ResumeProject[];
+  snapshots: ResumeSnapshot[];
   llmPreference: LlmPreference;
   highlightVacancy: boolean;
   onUpdateTheme: (patch: Partial<ResumeThemeConfig>) => void;
   onToggleHighlight: () => void;
   onSelectProject: (id: string) => void;
+  onOpenTailoredModal: () => void;
+  onCreateSnapshot: (label: string) => Promise<void>;
+  onRestoreSnapshot: (snapshotId: string) => Promise<void>;
+  onDeleteSnapshot: (snapshotId: string) => Promise<void>;
 }
 
 type RightTab = "style" | "ai" | "vacancy" | "versions";
 
 export function EditorRightPanel({
   project,
-  allProjects,
+  relatedVersions,
+  snapshots,
   llmPreference,
   highlightVacancy,
   onUpdateTheme,
   onToggleHighlight,
   onSelectProject,
+  onOpenTailoredModal,
+  onCreateSnapshot,
+  onRestoreSnapshot,
+  onDeleteSnapshot,
 }: EditorRightPanelProps) {
   const [tab, setTab] = React.useState<RightTab>(
     project.vacancyMeta?.lastAnalysis ? "vacancy" : "style"
@@ -54,13 +70,6 @@ export function EditorRightPanel({
   }, [project.id, project.vacancyMeta?.vacancyText]);
 
   const analysis = project.vacancyMeta?.lastAnalysis;
-  const relatedVersions = allProjects.filter(
-    (p) =>
-      p.id === project.id ||
-      p.parentProjectId === project.id ||
-      (project.parentProjectId &&
-        (p.id === project.parentProjectId || p.parentProjectId === project.parentProjectId))
-  );
 
   const tabs: Array<{ id: RightTab; label: string; icon: React.ComponentType<{ size?: number }> }> = [
     { id: "style", label: "Дизайн", icon: Palette },
@@ -431,36 +440,16 @@ export function EditorRightPanel({
         )}
 
         {tab === "versions" && (
-          <div className="space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              Версии резюме ({relatedVersions.length})
-            </div>
-            <div className="space-y-2">
-              {relatedVersions.map((ver) => (
-                <button
-                  key={ver.id}
-                  type="button"
-                  onClick={() => onSelectProject(ver.id)}
-                  className={cn(
-                    "w-full rounded-lg border p-2.5 text-left transition-colors cursor-pointer",
-                    ver.id === project.id
-                      ? "border-[var(--accent-primary)] bg-blue-500/8"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)]"
-                  )}
-                >
-                  <div className="text-xs font-semibold text-[var(--text-primary)]">
-                    {ver.title}
-                  </div>
-                  <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
-                    <span>{ver.kind === "base" ? "Базовое" : `Под ${ver.vacancyMeta?.company ?? "вакансию"}`}</span>
-                    {ver.vacancyMeta?.lastAnalysis && (
-                      <Badge tone="warm">{ver.vacancyMeta.lastAnalysis.matchPercent}%</Badge>
-                    )}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
+          <SnapshotsDrawer
+            project={project}
+            relatedVersions={relatedVersions}
+            snapshots={snapshots}
+            onSelectProject={onSelectProject}
+            onOpenTailoredModal={onOpenTailoredModal}
+            onCreateSnapshot={onCreateSnapshot}
+            onRestoreSnapshot={onRestoreSnapshot}
+            onDeleteSnapshot={onDeleteSnapshot}
+          />
         )}
       </div>
     </aside>

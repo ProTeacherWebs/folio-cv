@@ -9,3 +9,11 @@
 - Реализованы Zustand-store с Undo/Redo, единый рендерер всех 5 композиционно разных шаблонов A4 (`A4SheetRenderer.tsx`) с поддержкой визуальной подсветки совпадений вакансии, дашборд (`/`) с живыми мини-превью и трёхпанельный адаптивный редактор (`/editor/[id]`).
 - Пройдены проверки `npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd run build`.
 - Инициализирован Git и выполнена публикация в GitHub (`ProTeacherWebs/folio-cv`).
+
+## Шаг 2 — Завершён
+**Выполнено:**
+- Установлена `dexie` и настроена схема IndexedDB (`projects`, `snapshots`, `aiLogs`) в `src/lib/db/client-dexie.ts` с одноразовым сидингом демо-проектов и каскадным удалением; UI-настройки (`llmPreference`, `highlightVacancy`, `previewZoom`) сохраняются в `localStorage` (`src/lib/db/ui-prefs.ts`).
+- Расширен `src/store/editor-store.ts`: добавлены гидратация из Dexie, дебаунсированное автосохранение (`450 мс`) с `flushProjectPersist` при смене проекта и `beforeunload`, сохранение операций Undo/Redo, атомарный `applyAtomicUpdate`, управление версиями под вакансии и историей снимков.
+- Реализована модалка `CreateTailoredModal.tsx` и подключён дашборд (`DashboardView.tsx`, `ProjectCard.tsx`) с отображением числа дочерних версий и созданием версии под вакансию.
+- Создана панель `SnapshotsDrawer.tsx` (переключение версий под вакансии, создание ручных снимков, предпросмотр A4 снимка в модалке, восстановление в 1 клик с защитным автоснимком и откатом через `Ctrl+Z`, удаление снимков).
+- Пройдены `npm.cmd run lint`, `npx.cmd tsc --noEmit` и `npm.cmd run build`, изменения зафиксированы коммитом.

@@ -11,11 +11,13 @@ import {
   Files,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
+import type { ResumeProject } from "@/types/folio";
 import { useEditorStore } from "@/store/editor-store";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { ImportDropzone } from "@/components/dashboard/ImportDropzone";
 import { ProjectCard } from "@/components/dashboard/ProjectCard";
+import { CreateTailoredModal } from "@/components/dashboard/CreateTailoredModal";
 import { cn } from "@/lib/utils";
 
 type FilterTab = "all" | "base" | "tailored" | "published";
@@ -24,16 +26,34 @@ export function DashboardView() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const {
+    hydrated,
     projects,
+    hydrateFromDb,
     createProject,
     createFromSample,
     duplicateProject,
+    createTailoredVersion,
     renameProject,
     deleteProject,
   } = useEditorStore();
 
   const [query, setQuery] = React.useState("");
   const [filter, setFilter] = React.useState<FilterTab>("all");
+  const [tailoredSource, setTailoredSource] = React.useState<ResumeProject | null>(null);
+
+  React.useEffect(() => {
+    void hydrateFromDb();
+  }, [hydrateFromDb]);
+
+  const tailoredCountByParent = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of projects) {
+      if (p.kind === "tailored" && p.parentProjectId) {
+        counts.set(p.parentProjectId, (counts.get(p.parentProjectId) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [projects]);
 
   const filteredProjects = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -60,18 +80,18 @@ export function DashboardView() {
     };
   }, [projects]);
 
-  const handleCreateEmpty = () => {
-    const created = createProject("Новое резюме");
+  const handleCreateEmpty = async () => {
+    const created = await createProject("Новое резюме");
     router.push(`/editor/${created.id}`);
   };
 
-  const handleCreateSample = () => {
-    const created = createFromSample();
+  const handleCreateSample = async () => {
+    const created = await createFromSample();
     router.push(`/editor/${created.id}`);
   };
 
-  const handleCreateFromImportDraft = (title: string) => {
-    const created = createProject(title);
+  const handleCreateFromImportDraft = async (title: string) => {
+    const created = await createProject(title);
     router.push(`/editor/${created.id}`);
   };
 
@@ -86,7 +106,7 @@ export function DashboardView() {
     <div className="min-h-screen bg-[var(--bg-canvas)]">
       <AppHeader
         rightSlot={
-          <Button variant="primary" size="sm" onClick={handleCreateEmpty}>
+          <Button variant="primary" size="sm" onClick={() => void handleCreateEmpty()}>
             <Plus size={15} weight="bold" />
             <span>Создать резюме</span>
           </Button>
@@ -94,7 +114,6 @@ export function DashboardView() {
       />
 
       <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Верхняя редакционная панель действий и показателей */}
         <section className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--accent-primary)]">
@@ -109,24 +128,23 @@ export function DashboardView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="secondary" size="md" onClick={handleCreateSample}>
+            <Button variant="secondary" size="md" onClick={() => void handleCreateSample()}>
               <Sparkle size={16} weight="duotone" className="text-[var(--accent-warm)]" />
               <span>Открыть на примере</span>
             </Button>
-            <Button variant="primary" size="md" onClick={handleCreateEmpty}>
+            <Button variant="primary" size="md" onClick={() => void handleCreateEmpty()}>
               <Plus size={16} weight="bold" />
               <span>Новое резюме</span>
             </Button>
           </div>
         </section>
 
-        {/* Компактная сводка */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
             <Files size={20} weight="duotone" className="text-[var(--accent-primary)]" />
             <div>
               <div className="font-mono text-lg font-bold text-[var(--text-primary)]">
-                {stats.total}
+                {hydrated ? stats.total : "—"}
               </div>
               <div className="text-xs text-[var(--text-secondary)]">Проектов резюме</div>
             </div>
@@ -135,7 +153,7 @@ export function DashboardView() {
             <Briefcase size={20} weight="duotone" className="text-[var(--accent-warm)]" />
             <div>
               <div className="font-mono text-lg font-bold text-[var(--text-primary)]">
-                {stats.tailoredCount}
+                {hydrated ? stats.tailoredCount : "—"}
               </div>
               <div className="text-xs text-[var(--text-secondary)]">Версий под вакансии</div>
             </div>
@@ -144,17 +162,15 @@ export function DashboardView() {
             <Globe size={20} weight="duotone" className="text-[var(--accent-success)]" />
             <div>
               <div className="font-mono text-lg font-bold text-[var(--text-primary)]">
-                {stats.publishedCount}
+                {hydrated ? stats.publishedCount : "—"}
               </div>
               <div className="text-xs text-[var(--text-secondary)]">Опубликованных портфолио</div>
             </div>
           </div>
         </section>
 
-        {/* Импорт PDF / DOCX */}
-        <ImportDropzone onCreateFromDraft={handleCreateFromImportDraft} />
+        <ImportDropzone onCreateFromDraft={(title) => void handleCreateFromImportDraft(title)} />
 
-        {/* Поиск и фильтры */}
         <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-1.5">
             {filterTabs.map((tab) => (
@@ -189,8 +205,16 @@ export function DashboardView() {
           </div>
         </section>
 
-        {/* Сетка проектов */}
-        {filteredProjects.length === 0 ? (
+        {!hydrated ? (
+          <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-72 animate-pulse rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+              />
+            ))}
+          </section>
+        ) : filteredProjects.length === 0 ? (
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
             <p className="text-sm font-medium text-[var(--text-primary)]">
               По выбранным условиям проекты не найдены
@@ -210,16 +234,33 @@ export function DashboardView() {
               <ProjectCard
                 key={project.id}
                 project={project}
+                tailoredCount={tailoredCountByParent.get(project.id) ?? 0}
                 onRename={renameProject}
                 onDuplicate={(id) => {
-                  duplicateProject(id);
+                  void duplicateProject(id);
                 }}
-                onDelete={deleteProject}
+                onCreateTailored={(proj) => setTailoredSource(proj)}
+                onDelete={(id) => {
+                  void deleteProject(id);
+                }}
               />
             ))}
           </motion.section>
         )}
       </main>
+
+      <CreateTailoredModal
+        sourceProject={tailoredSource}
+        onClose={() => setTailoredSource(null)}
+        onSubmit={async (params) => {
+          if (!tailoredSource) return;
+          const created = await createTailoredVersion(tailoredSource.id, params);
+          setTailoredSource(null);
+          if (created) {
+            router.push(`/editor/${created.id}`);
+          }
+        }}
+      />
     </div>
   );
 }

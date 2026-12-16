@@ -8,18 +8,21 @@ import { cn } from "@/lib/utils";
 
 interface A4PreviewStageProps {
   project: ResumeProject;
+  zoom: number;
   highlightVacancy: boolean;
+  onChangeZoom: (zoom: number) => void;
   onToggleHighlight: () => void;
 }
 
-const ZOOM_PRESETS = [0.55, 0.7, 0.85, 1] as const;
+const ZOOM_PRESETS = [0.55, 0.7, 0.78, 0.85, 1] as const;
 
 export function A4PreviewStage({
   project,
+  zoom,
   highlightVacancy,
+  onChangeZoom,
   onToggleHighlight,
 }: A4PreviewStageProps) {
-  const [zoom, setZoom] = React.useState<number>(0.78);
   const analysis = project.vacancyMeta?.lastAnalysis;
   const highlights =
     highlightVacancy && analysis ? analysis.highlights : undefined;
@@ -54,7 +57,7 @@ export function A4PreviewStage({
           <div className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.1).toFixed(2))))}
+              onClick={() => onChangeZoom(zoom - 0.1)}
               className="flex h-7 w-7 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               aria-label="Уменьшить масштаб"
             >
@@ -62,7 +65,7 @@ export function A4PreviewStage({
             </button>
             <select
               value={String(zoom)}
-              onChange={(e) => setZoom(Number(e.target.value))}
+              onChange={(e) => onChangeZoom(Number(e.target.value))}
               aria-label="Масштаб листа A4"
               className="bg-transparent font-mono text-[11px] font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
             >
@@ -77,7 +80,7 @@ export function A4PreviewStage({
             </select>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(1.2, Number((z + 0.1).toFixed(2))))}
+              onClick={() => onChangeZoom(zoom + 0.1)}
               className="flex h-7 w-7 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               aria-label="Увеличить масштаб"
             >

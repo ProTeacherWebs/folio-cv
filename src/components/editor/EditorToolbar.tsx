@@ -15,16 +15,20 @@ import {
   Cpu,
 } from "@phosphor-icons/react";
 import type { LlmPreference, ResumeProject } from "@/types/folio";
+import { formatRelativeDate } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 interface EditorToolbarProps {
   project: ResumeProject;
+  relatedVersions: ResumeProject[];
   canUndo: boolean;
   canRedo: boolean;
   llmPreference: LlmPreference;
   autosaveStatus: "idle" | "saving" | "saved";
+  lastSavedAt: string | null;
   onRename: (title: string) => void;
+  onSelectProject: (id: string) => void;
   onUndo: () => void;
   onRedo: () => void;
   onChangeLlm: (pref: LlmPreference) => void;
@@ -33,11 +37,14 @@ interface EditorToolbarProps {
 
 export function EditorToolbar({
   project,
+  relatedVersions,
   canUndo,
   canRedo,
   llmPreference,
   autosaveStatus,
+  lastSavedAt,
   onRename,
+  onSelectProject,
   onUndo,
   onRedo,
   onChangeLlm,
@@ -89,10 +96,35 @@ export function EditorToolbar({
             className="h-9 min-w-[130px] max-w-[260px] truncate rounded-lg border border-transparent bg-transparent px-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-canvas)] focus:outline-none"
           />
 
-          <span className="hidden items-center gap-1 font-mono text-[11px] text-[var(--accent-success)] lg:inline-flex">
-            <CheckCircle size={13} weight="fill" />
-            <span>{autosaveStatus === "saving" ? "Сохраняется…" : "Сохранено"}</span>
+          <span className="hidden items-center gap-1.5 font-mono text-[11px] text-[var(--accent-success)] lg:inline-flex">
+            {autosaveStatus === "saving" ? (
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent-warm)]" />
+            ) : (
+              <CheckCircle size={13} weight="fill" />
+            )}
+            <span>
+              {autosaveStatus === "saving"
+                ? "Сохраняется…"
+                : `Сохранено${lastSavedAt ? ` · ${formatRelativeDate(lastSavedAt)}` : ""}`}
+            </span>
           </span>
+
+          {relatedVersions.length > 1 && (
+            <select
+              value={project.id}
+              onChange={(e) => onSelectProject(e.target.value)}
+              aria-label="Переключить версию резюме"
+              className="hidden h-8 max-w-[190px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs font-medium text-[var(--text-primary)] xl:block cursor-pointer"
+            >
+              {relatedVersions.map((ver) => (
+                <option key={ver.id} value={ver.id}>
+                  {ver.kind === "base"
+                    ? "Базовая версия"
+                    : `Под ${ver.vacancyMeta?.company ?? ver.title}`}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         {/* Центр: Undo/Redo и переключатель LLM */}

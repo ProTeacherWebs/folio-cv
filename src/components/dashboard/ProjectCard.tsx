@@ -21,15 +21,19 @@ import { Button } from "@/components/ui/Button";
 
 interface ProjectCardProps {
   project: ResumeProject;
+  tailoredCount?: number;
   onRename: (id: string, title: string) => void;
   onDuplicate: (id: string) => void;
+  onCreateTailored: (project: ResumeProject) => void;
   onDelete: (id: string) => void;
 }
 
 export function ProjectCard({
   project,
+  tailoredCount = 0,
   onRename,
   onDuplicate,
+  onCreateTailored,
   onDelete,
 }: ProjectCardProps) {
   const [isRenaming, setIsRenaming] = React.useState(false);
@@ -122,6 +126,12 @@ export function ProjectCard({
                 </span>
               </Badge>
             )}
+            {project.kind === "base" && tailoredCount > 0 && (
+              <Badge tone="accent">
+                <Target size={12} />
+                <span>Версий: {tailoredCount}</span>
+              </Badge>
+            )}
             {project.publishedSlug && (
               <Badge tone="success">
                 <Globe size={12} />
@@ -156,6 +166,16 @@ export function ProjectCard({
               <ArrowUpRight size={13} />
             </Link>
             <div className="flex items-center gap-1">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                title="Создать версию под вакансию"
+                aria-label="Создать версию под вакансию"
+                onClick={() => onCreateTailored(project)}
+              >
+                <Target size={15} />
+              </Button>
               <Button
                 size="icon"
                 variant="ghost"

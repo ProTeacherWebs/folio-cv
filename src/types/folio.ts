@@ -254,6 +254,16 @@ export interface ResumeSnapshot {
   createdAt: string;
 }
 
+export interface AiLogEntry {
+  id: string;
+  projectId: string;
+  action: string;
+  provider: "gemini" | "groq" | "local";
+  model: string;
+  summary: string;
+  createdAt: string;
+}
+
 export interface ResumeProject {
   id: string;
   title: string;
