@@ -166,10 +166,21 @@ export function A4SheetRenderer({
   const baseFontPx = theme.baseFontSizePt * 1.333;
   const { personal } = document;
 
+  const workFormatLabel: Record<ResumeDocument["personal"]["workFormat"], string | null> = {
+    office: "офис",
+    hybrid: "гибрид",
+    remote: "удалённо",
+    any: null,
+  };
+  const workFmt = workFormatLabel[personal.workFormat];
+  const locationParts = [
+    personal.city,
+    workFmt,
+    personal.relocationReady ? "готов к релокации" : null,
+  ].filter(Boolean);
+
   const contactItems = [
-    personal.city
-      ? `${personal.city}${personal.relocationReady ? " (готов к релокации)" : ""}`
-      : null,
+    locationParts.length > 0 ? locationParts.join(" · ") : null,
     personal.email || null,
     personal.phone || null,
     personal.website ? personal.website.replace(/^https?:\/\//, "") : null,
@@ -336,7 +347,7 @@ export function A4SheetRenderer({
                     <span
                       key={sk.id}
                       className={cn(
-                        "rounded border px-2 py-0.5 text-[0.86em]",
+                        "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[0.86em]",
                         compact && "px-1.5 py-0.25"
                       )}
                       style={{
@@ -349,7 +360,27 @@ export function A4SheetRenderer({
                         color: bodyText,
                       }}
                     >
-                      {renderHighlightedText(sk.name, highlightMatches, "skills")}
+                      <span>{renderHighlightedText(sk.name, highlightMatches, "skills")}</span>
+                      {theme.templateId === "creative" && typeof sk.level === "number" && (
+                        <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                          {[1, 2, 3, 4, 5].map((dot) => (
+                            <span
+                              key={dot}
+                              className="h-1 w-1 rounded-full"
+                              style={{
+                                backgroundColor:
+                                  dot <= (sk.level ?? 0)
+                                    ? inverseText
+                                      ? "#FFFFFF"
+                                      : accent
+                                    : inverseText
+                                      ? "rgba(255,255,255,0.28)"
+                                      : `${accent}30`,
+                              }}
+                            />
+                          ))}
+                        </span>
+                      )}
                     </span>
                   ))}
                 </div>
@@ -447,13 +478,31 @@ export function A4SheetRenderer({
         return (
           <div className="space-y-2">
             {section.customItems.map((item) => (
-              <div key={item.id}>
-                <div className="font-semibold" style={{ color: bodyText }}>
-                  {item.heading}
+              <div key={item.id} className="space-y-0.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="font-semibold" style={{ color: bodyText }}>
+                    {item.heading}
+                    {item.subheading ? (
+                      <span className="font-normal" style={{ color: muted }}>
+                        {" "}
+                        · {item.subheading}
+                      </span>
+                    ) : null}
+                  </div>
+                  {item.period && (
+                    <span
+                      className="text-[0.84em] tabular-nums"
+                      style={{ fontFamily: fontPair.monoFamily, color: muted }}
+                    >
+                      {item.period}
+                    </span>
+                  )}
                 </div>
-                <p className="text-[0.92em]" style={{ color: muted }}>
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="text-[0.92em]" style={{ color: muted }}>
+                    {item.description}
+                  </p>
+                )}
               </div>
             ))}
           </div>
@@ -656,9 +705,13 @@ export function A4SheetRenderer({
 
   /* 3. КОРПОРАТИВНЫЙ: Верхний акцентный баннер + правый сайдбар 35% */
   if (theme.templateId === "corporate") {
-    const mainTypes: ResumeSectionType[] = ["summary", "experience", "projects", "recommendations", "custom"];
-    const mainSections = orderedSections.filter((s) => mainTypes.includes(s.type));
-    const sideSections = orderedSections.filter((s) => !mainTypes.includes(s.type));
+    const defaultMain: ResumeSectionType[] = ["summary", "experience", "projects", "recommendations", "custom"];
+    const mainSections = orderedSections.filter((s) =>
+      s.columnHint ? s.columnHint === "main" : defaultMain.includes(s.type)
+    );
+    const sideSections = orderedSections.filter((s) =>
+      s.columnHint ? s.columnHint === "side" : !defaultMain.includes(s.type)
+    );
 
     return (
       <article
@@ -748,9 +801,13 @@ export function A4SheetRenderer({
 
   /* 4. КРЕАТИВНЫЙ: Полновысотная тонированная боковая панель 33% */
   if (theme.templateId === "creative") {
-    const sideTypes: ResumeSectionType[] = ["skills", "languages", "education", "courses"];
-    const sideSections = orderedSections.filter((s) => sideTypes.includes(s.type));
-    const mainSections = orderedSections.filter((s) => !sideTypes.includes(s.type));
+    const defaultSide: ResumeSectionType[] = ["skills", "languages", "education", "courses"];
+    const sideSections = orderedSections.filter((s) =>
+      s.columnHint ? s.columnHint === "side" : defaultSide.includes(s.type)
+    );
+    const mainSections = orderedSections.filter((s) =>
+      s.columnHint ? s.columnHint === "main" : !defaultSide.includes(s.type)
+    );
 
     return (
       <article

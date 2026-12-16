@@ -197,6 +197,7 @@ export function EditorWorkspace({ projectId }: { projectId: string }) {
         >
           <EditorLeftPanel
             document={project.document}
+            templateId={project.theme.templateId}
             onUpdateDocument={updateActiveDocument}
             onToggleSection={toggleSectionVisibility}
           />
