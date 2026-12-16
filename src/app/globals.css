@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Локальные шрифты с полной поддержкой кириллицы для предпросмотра A4 и векторного PDF */
+@font-face {
+  font-family: "ManropeResume";
+  src: url("/fonts/GolosText-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ManropeResume";
+  src: url("/fonts/Manrope-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PTSerifResume";
+  src: url("/fonts/PTSerif-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "PTSerifResume";
+  src: url("/fonts/PTSerif-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBMPlexSansResume";
+  src: url("/fonts/IBMPlexSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansResume";
+  src: url("/fonts/IBMPlexSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LoraResume";
+  src: url("/fonts/Lora-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "LoraResume";
+  src: url("/fonts/Lora-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GolosTextResume";
+  src: url("/fonts/GolosText-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "GolosTextResume";
+  src: url("/fonts/GolosText-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OnestResume";
+  src: url("/fonts/Onest-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OnestResume";
+  src: url("/fonts/Onest-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrainsMonoResume";
+  src: url("/fonts/JetBrainsMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg-canvas: #F6F5F2;
+  --bg-desk: #EAE7DF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F0EFEA;
+  --border-subtle: #E2DFD7;
+  --border-strong: #CCC7BC;
+  --text-primary: #16181D;
+  --text-secondary: #525763;
+  --text-muted: #7C818E;
+  --accent-primary: #1D4ED8;
+  --accent-primary-hover: #1E40AF;
+  --accent-warm: #B45309;
+  --accent-warm-soft: #FEF3C7;
+  --accent-success: #0F766E;
+}
+
+.dark {
+  --bg-canvas: #111317;
+  --bg-desk: #0B0D10;
+  --bg-surface: #181B21;
+  --bg-subtle: #20242D;
+  --border-subtle: #2A2F3A;
+  --border-strong: #3A4150;
+  --text-primary: #F3F4F6;
+  --text-secondary: #A8B0BE;
+  --text-muted: #737B8B;
+  --accent-primary: #3B82F6;
+  --accent-primary-hover: #60A5FA;
+  --accent-warm: #D97706;
+  --accent-warm-soft: rgba(217, 119, 6, 0.16);
+  --accent-success: #14B8A6;
+}
+
+@theme inline {
+  --font-sans: var(--font-onest), "OnestResume", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrainsMonoResume", monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Подсветка совпадений вакансии на листе A4 (только предпросмотр) */
+.vacancy-highlight {
+  background-color: rgba(245, 158, 11, 0.24);
+  border-bottom: 1.5px solid rgba(180, 83, 9, 0.75);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 2px;
+  cursor: help;
+}
+
+/* Тонкие скроллбары в инструментальных панелях */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #16181D !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .vacancy-highlight {
+    background-color: transparent !important;
+    border-bottom: none !important;
+    padding: 0 !important;
+  }
+
+  .a4-print-sheet {
+    box-shadow: none !important;
+    transform: none !important;
+    margin: 0 !important;
+    page-break-after: always;
+  }
+}
